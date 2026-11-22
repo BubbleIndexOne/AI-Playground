@@ -18,6 +18,7 @@ import {
   toast,
 } from '../../../shared/ui';
 import { useModelPresetMutations } from '../hooks/useModelPresets';
+import { extractDefaultParams } from '../utils/presetHelpers';
 import { PresetParamsFields } from './PresetParamsFields';
 
 interface ModelPresetFormModalProps {
@@ -25,22 +26,6 @@ interface ModelPresetFormModalProps {
   readonly initialPreset?: ModelPreset | null;
   readonly defaultsData?: ModelPresetDefaults;
   readonly onClose: () => void;
-}
-
-function extractDefaultParams(
-  defaultsData: ModelPresetDefaults | undefined,
-  provider: string,
-  modelId: string
-): ModelPresetParams {
-  if (!defaultsData) return {};
-  const candidate =
-    (defaultsData[provider] as Record<string, unknown> | undefined)?.[modelId] ??
-    defaultsData[provider] ??
-    defaultsData.params ??
-    defaultsData.defaults ??
-    defaultsData;
-  const parsed = ModelPresetParamsSchema.safeParse(candidate);
-  return parsed.success ? parsed.data : {};
 }
 
 export function ModelPresetFormModal({

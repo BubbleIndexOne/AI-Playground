@@ -1,43 +1,21 @@
 import { CheckCircle2, Circle, XCircle } from 'lucide-react';
 import { ToolStatus } from '../../../domain/enums';
 import { Card, ToolStatusBadge } from '../../../shared/ui';
+import {
+  LIFECYCLE_STEP_INDEX,
+  LIFECYCLE_STEPS,
+} from '../constants/toolLifecycle.constants';
 
 interface ToolLifecycleStepperProps {
   readonly status: ToolStatus;
   readonly rejectionReason?: string | null;
 }
 
-const STEPS: {
-  readonly key: ToolStatus;
-  readonly label: string;
-  readonly summary: string;
-}[] = [
-  { key: ToolStatus.Draft, label: 'Draft', summary: 'Author code & schema' },
-  { key: ToolStatus.Testing, label: 'Testing', summary: 'Validate in sandbox' },
-  {
-    key: ToolStatus.Registered,
-    label: 'Awaiting review',
-    summary: 'Submitted for verification',
-  },
-  {
-    key: ToolStatus.Verified,
-    label: 'Verified',
-    summary: 'Approved for marketplace',
-  },
-];
-
-const STEP_INDEX: Record<string, number> = {
-  [ToolStatus.Draft]: 0,
-  [ToolStatus.Testing]: 1,
-  [ToolStatus.Registered]: 2,
-  [ToolStatus.Verified]: 3,
-};
-
 export function ToolLifecycleStepper({
   status,
   rejectionReason,
 }: ToolLifecycleStepperProps) {
-  const currentIdx = STEP_INDEX[status] ?? -1;
+  const currentIdx = LIFECYCLE_STEP_INDEX[status] ?? -1;
 
   return (
     <Card padding="md" className="space-y-4">
@@ -50,7 +28,7 @@ export function ToolLifecycleStepper({
 
       {/* Horizontal Stepper */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-        {STEPS.map((step, idx) => {
+        {LIFECYCLE_STEPS.map((step, idx) => {
           const isCurrent = status === step.key;
           const isCompleted = currentIdx > idx;
           return (

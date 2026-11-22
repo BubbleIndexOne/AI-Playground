@@ -3,14 +3,16 @@
  * hosting evaluation requests.
  */
 
-import { CheckCircle2, Clock, Cloud, Send, ShieldCheck, Undo2, XCircle } from 'lucide-react';
-import { useState } from 'react';
 import {
-  Tool,
-  ToolRegistrationResponse,
-  ToolVersion,
-} from '../../../api/types/tools.types';
-import { SandboxTestStatus, ToolStatus } from '../../../domain/enums';
+  CheckCircle2,
+  Clock,
+  Cloud,
+  Send,
+  ShieldCheck,
+  Undo2,
+  XCircle,
+} from 'lucide-react';
+import { Tool, ToolVersion } from '../../../api/types/tools.types';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import {
   Badge,
@@ -19,9 +21,8 @@ import {
   CodeBlock,
   CodeEditor,
   FormField,
-  toast,
 } from '../../../shared/ui';
-import { useToolMutations } from '../hooks/useTools';
+import { useToolPublishingPresenter } from '../hooks/useToolPublishingPresenter';
 
 interface ToolPublishingPanelProps {
   readonly tool: Tool;
@@ -33,82 +34,21 @@ export function ToolPublishingPanel({
   currentVersion,
 }: ToolPublishingPanelProps) {
   const {
-    registerToolMutation,
-    requestMcpHostingMutation,
-    withdrawMcpHostingMutation,
-  } = useToolMutations(tool.id);
-
-  const [optionalInputsText, setOptionalInputsText] = useState('{}');
-  const [inputParseError, setInputParseError] = useState<string | null>(null);
-  const [registrationResult, setRegistrationResult] =
-    useState<ToolRegistrationResponse | null>(null);
-
-  const hasPassingSandboxTest =
-    currentVersion?.test_results_json?.status === SandboxTestStatus.Passed;
-
-  const isRegistered = tool.status === ToolStatus.Registered;
-  const mcpStatus = tool.mcp_hosting_status ?? 'none';
-
-  const handleRequestPublish = async () => {
-    setInputParseError(null);
-    let parsedInputs: Record<string, unknown> | undefined = undefined;
-
-    if (optionalInputsText.trim()) {
-      try {
-        const parsed = JSON.parse(optionalInputsText);
-        if (
-          typeof parsed !== 'object' ||
-          parsed === null ||
-          Array.isArray(parsed)
-        ) {
-          setInputParseError('Audit inputs must be a JSON object.');
-          return;
-        }
-        parsedInputs = parsed as Record<string, unknown>;
-      } catch (err) {
-        setInputParseError(err instanceof Error ? err.message : 'Invalid JSON');
-        return;
-      }
-    }
-
-    try {
-      const response = await registerToolMutation.mutateAsync(parsedInputs);
-      setRegistrationResult(response);
-      toast.success('Submitted for registration audit');
-    } catch {
-      // Handled via ErrorBanner
-    }
-  };
-
-  const handleRequestMcpHosting = async () => {
-    try {
-      await requestMcpHostingMutation.mutateAsync();
-      toast.success(
-        'MCP Hosting Requested',
-        'Queued for automated admin pipeline verification.'
-      );
-    } catch (err) {
-      toast.error(
-        'MCP Request Failed',
-        err instanceof Error ? err.message : String(err)
-      );
-    }
-  };
-
-  const handleWithdrawMcpHosting = async () => {
-    try {
-      await withdrawMcpHostingMutation.mutateAsync();
-      toast.info(
-        'Request Withdrawn',
-        'MCP server hosting evaluation request was canceled.'
-      );
-    } catch (err) {
-      toast.error(
-        'Withdrawal Failed',
-        err instanceof Error ? err.message : String(err)
-      );
-    }
-  };
+    optionalInputsText,
+    setOptionalInputsText,
+    inputParseError,
+    registrationResult,
+    hasPassingSandboxTest,
+    isRegistered,
+    mcpStatus,
+    handleRequestPublish,
+    handleRequestMcpHosting,
+    handleWithdrawMcpHosting,
+    isRegistering,
+    registerError,
+    isRequestingMcp,
+    isWithdrawingMcp,
+  } = useToolPublishingPresenter({ tool, currentVersion });
 
   return (
     <div className="space-y-6">
@@ -120,141 +60,167 @@ export function ToolPublishingPanel({
               Registration security audit
             </h3>
             <p className="text-[13px] text-secondary">
-              Submits the active version to the server sandbox for an authoritative capability and security audit, transitioning status to registered.
+              Submits this version to the backend registration sandbox for
+              automated security auditing and dynamic execution profiling.
             </p>
           </div>
-
           <Button
             variant="primary"
             size="md"
             icon={<Send size={15} />}
-            disabled={!currentVersion || registerToolMutation.isPending}
-            loading={registerToolMutation.isPending}
+            loading={isRegistering}
+            disabled={!hasPassingSandboxTest}
             onClick={handleRequestPublish}
           >
-            Run registration audit
+            Submit for registration
           </Button>
         </div>
 
-        {!currentVersion ? (
-          <div className="rounded-lg border border-warning-border bg-warning-tint px-3.5 py-2.5 text-[13px] text-warning">
-            Save a version in the <strong>Code</strong> or <strong>Schema</strong> tab to enable registration audits.
-          </div>
-        ) : !hasPassingSandboxTest ? (
-          <div className="rounded-lg border border-subtle bg-raised/50 px-3.5 py-2.5 text-[12px] text-secondary flex items-center justify-between gap-3">
+        {!hasPassingSandboxTest && (
+          <div className="rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-[13px] text-secondary flex items-start gap-2.5">
+            <span className="text-warning font-semibold shrink-0">Note:</span>
             <span>
-              Authoritative registration audit will validate code exports and schema consistency on the backend for version <strong>v{currentVersion.version}</strong>.
+              This tool version must pass a browser sandbox test before it can
+              be submitted for backend registration audit. Go to the{' '}
+              <strong className="text-primary font-medium">Test</strong> tab to
+              execute and attach results.
             </span>
-            <Badge variant="neutral">v{currentVersion.version}</Badge>
           </div>
-        ) : null}
-
-        <FormField
-          label="Optional verification inputs (JSON)"
-          hint="Custom test inputs to validate against schema during audit."
-          error={inputParseError}
-        >
-          <CodeEditor
-            rows={4}
-            value={optionalInputsText}
-            onChange={setOptionalInputsText}
-          />
-        </FormField>
-
-        {registerToolMutation.error && (
-          <ErrorBanner
-            error={registerToolMutation.error}
-            title="Registration audit rejected"
-          />
         )}
 
-        {registrationResult && (
-          <div className="space-y-2">
-            <span className="text-[13px] font-medium text-primary">
-              Audit results
-            </span>
-            <CodeBlock
-              code={JSON.stringify(registrationResult, null, 2)}
-              maxHeight="max-h-64"
+        {registerError && <ErrorBanner error={registerError} />}
+
+        <div className="space-y-2 pt-2">
+          <FormField
+            label="Optional audit parameters (JSON)"
+            hint="Custom mock inputs passed to run(params) during backend registration test."
+            error={inputParseError ?? undefined}
+          >
+            <CodeEditor
+              rows={4}
+              value={optionalInputsText}
+              onChange={setOptionalInputsText}
             />
+          </FormField>
+        </div>
+
+        {registrationResult && (
+          <div className="space-y-3 pt-3 border-t border-subtle">
+            <div className="flex items-center gap-2">
+              {registrationResult.status === 'passed' ? (
+                <CheckCircle2 size={16} className="text-success" />
+              ) : (
+                <XCircle size={16} className="text-danger" />
+              )}
+              <span className="text-[14px] font-semibold text-primary capitalize">
+                Audit Result: {registrationResult.status}
+              </span>
+              {registrationResult.tool?.id && (
+                <span className="text-[12px] font-mono text-muted">
+                  (Registered tool ID: {registrationResult.tool.id})
+                </span>
+              )}
+            </div>
+
+            {registrationResult.reason && (
+              <p className="text-[13px] text-secondary">
+                {registrationResult.reason}
+              </p>
+            )}
+
+            <div className="space-y-1">
+              <span className="text-[12px] font-medium text-secondary">
+                Audit payload details
+              </span>
+              <CodeBlock
+                code={JSON.stringify(registrationResult, null, 2)}
+                showLineNumbers
+                maxHeight="max-h-60"
+              />
+            </div>
           </div>
         )}
       </Card>
 
-      {/* 2. MCP Server Hosting Evaluation */}
-      <Card padding="lg" className="space-y-4">
+      {/* 2. MCP Server Hosting Pipeline */}
+      <Card padding="lg" className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1 max-w-xl">
             <div className="flex items-center gap-2">
               <h3 className="text-[16px] font-semibold text-primary">
-                MCP server hosting
+                MCP Server Hosting Pipeline
               </h3>
               {tool.is_mcp_hosted ? (
-                <Badge variant="success" className="gap-1">
-                  <ShieldCheck size={12} />
-                  Active on MCP Server
+                <Badge variant="success">
+                  <ShieldCheck size={12} className="mr-1" />
+                  MCP Hosted
                 </Badge>
-              ) : mcpStatus === 'requested' ? (
-                <Badge variant="warning" className="gap-1">
-                  <Clock size={12} />
-                  Evaluation Requested
+              ) : mcpStatus === 'pending' ? (
+                <Badge variant="warning">
+                  <Clock size={12} className="mr-1" />
+                  Evaluation In-Review
                 </Badge>
-              ) : mcpStatus === 'in_review' ? (
-                <Badge variant="info" className="gap-1">
-                  <Cloud size={12} />
-                  In Review
-                </Badge>
-              ) : mcpStatus === 'rejected' ? (
-                <Badge variant="danger" className="gap-1">
-                  <XCircle size={12} />
-                  Rejected
-                </Badge>
-              ) : null}
+              ) : (
+                <Badge variant="neutral">Not Hosted</Badge>
+              )}
             </div>
-
             <p className="text-[13px] text-secondary">
-              Promote your tool to run securely in backend MCP workers with persistent connector caching and protected source code.
+              Promote approved tools to automated, isolated MCP server
+              containers accessible by external Claude Desktop, Cursor, and
+              custom AI clients.
             </p>
           </div>
 
-          <div>
-            {tool.is_mcp_hosted ? (
-              <Badge variant="success">Fully Deployed</Badge>
-            ) : mcpStatus === 'requested' ? (
+          <div className="flex items-center gap-2">
+            {mcpStatus === 'pending' ? (
               <Button
                 variant="secondary"
                 size="md"
-                icon={<Undo2 size={14} />}
-                loading={withdrawMcpHostingMutation.isPending}
+                icon={<Undo2 size={15} />}
+                loading={isWithdrawingMcp}
                 onClick={handleWithdrawMcpHosting}
               >
-                Withdraw request
+                Withdraw Request
               </Button>
-            ) : (
+            ) : !tool.is_mcp_hosted ? (
               <Button
-                variant="secondary"
+                variant="primary"
                 size="md"
-                icon={<Cloud size={14} />}
+                icon={<Cloud size={15} />}
+                loading={isRequestingMcp}
                 disabled={!isRegistered}
-                loading={requestMcpHostingMutation.isPending}
                 onClick={handleRequestMcpHosting}
               >
-                Request MCP hosting
+                Request MCP Hosting
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
 
         {!isRegistered && !tool.is_mcp_hosted && (
-          <div className="rounded-lg border border-subtle bg-app px-3.5 py-2.5 text-[12px] text-muted">
-            Tools must be in <strong>Registered</strong> status before submitting for MCP server hosting evaluation.
+          <div className="rounded-lg border border-subtle bg-app px-4 py-3 text-[13px] text-secondary flex items-start gap-2.5">
+            <span className="text-primary font-semibold shrink-0">
+              Prerequisite:
+            </span>
+            <span>
+              Tools must successfully pass the registration security audit and
+              be marked <strong className="text-primary">Registered</strong>{' '}
+              before an MCP server hosting evaluation can be requested.
+            </span>
           </div>
         )}
 
         {tool.is_mcp_hosted && (
-          <div className="rounded-lg border border-success-border bg-success-tint px-3.5 py-2.5 text-[13px] text-success flex items-center gap-2">
-            <CheckCircle2 size={16} />
-            <span>This tool is active on the Agent-Playground-MCP server with isolated execution.</span>
+          <div className="rounded-xl border border-success/30 bg-success/5 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-success font-semibold text-[14px]">
+              <ShieldCheck size={16} />
+              <span>MCP Server Active & Hosted</span>
+            </div>
+            <p className="text-[13px] text-secondary">
+              This tool is actively running as an isolated standard MCP server
+              protocol endpoint on the network with automatic sandboxing and
+              session scoping.
+            </p>
           </div>
         )}
       </Card>

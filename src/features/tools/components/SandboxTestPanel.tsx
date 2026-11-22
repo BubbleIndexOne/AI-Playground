@@ -1,23 +1,22 @@
-import { CheckCircle2, Play, XCircle } from 'lucide-react';
+/**
+ * @fileoverview Sandbox execution test panel with code editor, parameter input forms,
+ * capability policy controls, and outcome visualization.
+ */
+
+import { Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ToolTestResults } from '../../../api/types/tools.types';
-import { SandboxTestStatus, ToolType } from '../../../domain/enums';
+import { ToolType } from '../../../domain/enums';
 import { derivePolicyFromCapabilities } from '../../../sandbox/controls/capabilitiesControl';
 import {
   DEFAULT_SANDBOX_POLICY,
   SandboxExecutionOutcome,
   SandboxPolicy,
 } from '../../../sandbox/protocol';
-import {
-  Badge,
-  Button,
-  Card,
-  CodeBlock,
-  CodeEditor,
-  toast,
-} from '../../../shared/ui';
+import { Button, Card, CodeEditor } from '../../../shared/ui';
 import { useToolMutations } from '../hooks/useTools';
 import { GeneratedParamsForm } from './GeneratedParamsForm';
+import { SandboxOutcomeCard } from './SandboxOutcomeCard';
 import { SandboxPolicyControls } from './SandboxPolicyControls';
 
 interface SandboxTestPanelProps {
@@ -108,19 +107,6 @@ export function SandboxTestPanel({
     setLastOutcome(outcome);
   };
 
-  const toSpecTestResult = (
-    outcome: SandboxExecutionOutcome
-  ): ToolTestResults => ({
-    status: outcome.status,
-    result: outcome.result,
-    observedCalls: outcome.observedCalls,
-    durationMs: outcome.durationMs,
-    inputsUsed: outcome.inputsUsed,
-    timestamp: outcome.timestamp,
-    reason: outcome.reason,
-    details: outcome.details,
-  });
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -200,104 +186,12 @@ export function SandboxTestPanel({
           <SandboxPolicyControls policy={policy} onChange={setPolicy} />
 
           {lastOutcome && (
-            <Card padding="md" className="space-y-4">
-              {/* Passed/Failed Banner */}
-              <div
-                className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 ${
-                  lastOutcome.status === SandboxTestStatus.Passed
-                    ? 'border-success-border bg-success-tint text-success'
-                    : 'border-danger-border bg-danger-tint text-danger'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  {lastOutcome.status === SandboxTestStatus.Passed ? (
-                    <CheckCircle2 size={16} />
-                  ) : (
-                    <XCircle size={16} />
-                  )}
-                  <span className="text-[13px] font-semibold capitalize">
-                    Test {lastOutcome.status}
-                  </span>
-                  <span className="text-[12px] font-mono tabular-nums opacity-90">
-                    · {lastOutcome.durationMs ?? 0} ms
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      const specRes = toSpecTestResult(lastOutcome);
-                      onAttachResults(specRes);
-                      toast.success('Test results attached to version draft');
-                    }}
-                  >
-                    Attach result
-                  </Button>
-                  {onSaveVersionWithTest && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      loading={isSavingVersion}
-                      onClick={() =>
-                        onSaveVersionWithTest(toSpecTestResult(lastOutcome))
-                      }
-                    >
-                      Save version with result
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {lastOutcome.reason && (
-                <p className="text-[12px] text-danger font-medium">
-                  {lastOutcome.reason}
-                </p>
-              )}
-
-              {/* Observed Calls as Chips */}
-              <div className="space-y-1.5">
-                <span className="block text-[12px] font-medium text-secondary">
-                  Observed calls ({lastOutcome.observedCalls?.length ?? 0})
-                </span>
-                {lastOutcome.observedCalls &&
-                lastOutcome.observedCalls.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {lastOutcome.observedCalls.map((call, idx) => (
-                      <Badge
-                        key={idx}
-                        mono
-                        variant={call.allowed === false ? 'danger' : 'info'}
-                      >
-                        {call.capability}
-                        {call.method ? ` (${call.method})` : ''}
-                      </Badge>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[12px] text-muted">
-                    No network or storage calls observed.
-                  </p>
-                )}
-              </div>
-
-              {/* Raw Result in CodeBlock */}
-              <div className="space-y-1.5">
-                <span className="block text-[12px] font-medium text-secondary">
-                  Result payload
-                </span>
-                <CodeBlock
-                  code={JSON.stringify(
-                    lastOutcome.result ?? lastOutcome.details ?? null,
-                    null,
-                    2
-                  )}
-                  showLineNumbers
-                  maxHeight="max-h-52"
-                />
-              </div>
-            </Card>
+            <SandboxOutcomeCard
+              outcome={lastOutcome}
+              onAttachResults={onAttachResults}
+              onSaveVersionWithTest={onSaveVersionWithTest}
+              isSavingVersion={isSavingVersion}
+            />
           )}
 
           {attachedResults && (

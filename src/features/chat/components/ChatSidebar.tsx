@@ -1,13 +1,11 @@
-import {
-  Edit2,
-  MessageSquare,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+/**
+ * @fileoverview ChatSidebar component organizing active agents and conversation sessions.
+ * Features real-time conversation search, an always-visible left agent rail,
+ * and conversational management actions.
+ */
+
+import { MessageSquare, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BlobbieAvatar,
@@ -18,6 +16,8 @@ import {
 } from '../../../shared/ui';
 import { AgentRecord } from '../../../storage/interfaces/AgentRepository';
 import { ChatSessionRecord } from '../../../storage/interfaces/ChatRepository';
+import { ChatSidebarConversationItem } from './ChatSidebarConversationItem';
+import { SlidingAgentName } from './SlidingAgentName';
 
 interface ChatSidebarProps {
   readonly agents: readonly AgentRecord[];
@@ -29,57 +29,6 @@ interface ChatSidebarProps {
   readonly onCreateChat: () => void;
   readonly onRenameChat: (chatId: string, title: string) => void;
   readonly onRequestDeleteChat: (chat: ChatSessionRecord) => void;
-}
-
-/**
- * Smoothly scrolls/slides long truncated agent names horizontally on hover.
- */
-function SlidingAgentName({ name }: { name: string }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [overflowPx, setOverflowPx] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    const updateOverflow = () => {
-      if (containerRef.current && textRef.current) {
-        const diff =
-          textRef.current.scrollWidth - containerRef.current.clientWidth;
-        setOverflowPx(diff > 0 ? diff : 0);
-      }
-    };
-    updateOverflow();
-    window.addEventListener('resize', updateOverflow);
-    return () => window.removeEventListener('resize', updateOverflow);
-  }, [name]);
-
-  const slideDuration = Math.max(1.5, overflowPx / 35);
-
-  return (
-    <div
-      ref={containerRef}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className="overflow-hidden whitespace-nowrap min-w-0 flex-1 relative"
-    >
-      <span
-        ref={textRef}
-        style={{
-          transform:
-            isHovered && overflowPx > 0
-              ? `translateX(-${overflowPx + 8}px)`
-              : 'translateX(0)',
-          transition:
-            isHovered && overflowPx > 0
-              ? `transform ${slideDuration}s cubic-bezier(0.2, 0.8, 0.4, 1)`
-              : 'transform 0.4s ease-out',
-        }}
-        className="inline-block"
-      >
-        {name}
-      </span>
-    </div>
-  );
 }
 
 export function ChatSidebar({
@@ -100,7 +49,6 @@ export function ChatSidebar({
 
   const selectedAgent = agents.find((a) => a.id === selectedAgentId);
 
-  // Filter conversations in real time so users never have to scroll through dozens of chats
   const filteredChats = useMemo(() => {
     if (!searchFilter.trim()) return chats ?? [];
     const query = searchFilter.toLowerCase().trim();
@@ -151,70 +99,73 @@ export function ChatSidebar({
           })}
         </div>
 
-        {/* Bottom Rail Action: Manage / Add Agents */}
-        <div className="pt-2 border-t border-subtle/50 w-full flex justify-center">
-          <Tooltip content="Explore & Add Agents" side="right">
-            <button
-              type="button"
+        <div className="pt-2 border-t border-subtle/80 flex flex-col items-center gap-2">
+          <Tooltip content="Explore community agents in marketplace" side="right">
+            <IconButton
+              aria-label="Community agents marketplace"
+              icon={<Sparkles size={14} className="text-accent" />}
+              size="sm"
               onClick={() => navigate('/marketplace')}
-              className="w-9 h-9 rounded-xl border border-dashed border-subtle flex items-center justify-center text-muted hover:text-primary hover:border-accent hover:bg-hover transition-all cursor-pointer"
-              aria-label="Add or browse agents"
-            >
-              <Plus size={15} />
-            </button>
+            />
+          </Tooltip>
+          <Tooltip content="Create new agent" side="right">
+            <IconButton
+              aria-label="Create agent"
+              icon={<Plus size={14} />}
+              size="sm"
+              onClick={() => navigate('/agents')}
+            />
           </Tooltip>
         </div>
       </div>
 
-      {/* ─── RIGHT PANE: Dedicated Conversations Panel ─── */}
-      <div className="flex-1 flex flex-col min-w-0 bg-card">
-        {/* Pane Header */}
-        <div className="p-3 border-b border-subtle space-y-2">
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
-            <div className="min-w-0 flex-1">
-              <span className="text-[11px] font-medium text-muted block leading-none">
-                Conversations
-              </span>
-              <div className="text-[13px] font-semibold text-primary truncate mt-0.5">
-                {selectedAgent ? (
-                  <SlidingAgentName name={selectedAgent.name} />
-                ) : (
-                  'No agent'
-                )}
-              </div>
+      {/* ─── RIGHT MAIN PANEL: Active Agent Conversations & Search ─── */}
+      <div className="flex-1 flex flex-col min-w-0 bg-card overflow-hidden">
+        {/* Active Agent Header with Sliding Marquee */}
+        <div className="px-3 py-2.5 border-b border-subtle flex items-center justify-between gap-1.5 bg-raised/30 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <BlobbieAvatar
+              config={selectedAgent?.avatar ?? selectedAgent?.name}
+              size={24}
+              interactive={false}
+            />
+            <div className="font-semibold text-primary text-[13px] leading-tight flex-1 min-w-0 flex items-center">
+              <SlidingAgentName name={selectedAgent?.name ?? 'Conversations'} />
             </div>
+          </div>
 
+          <Tooltip content="New conversation">
             <Button
               variant="secondary"
               size="sm"
               icon={<Plus size={13} />}
-              disabled={!selectedAgentId}
               onClick={onCreateChat}
-              className="shrink-0 text-[12px] px-2.5 h-7"
+              className="h-7 px-2 text-[11px] shrink-0"
             >
               New
             </Button>
-          </div>
+          </Tooltip>
+        </div>
 
-          {/* Real-time search filter */}
-          <div className="relative">
+        {/* Real-time Conversation Search Bar */}
+        <div className="px-2.5 py-2 border-b border-subtle bg-app/40 shrink-0">
+          <div className="relative flex items-center">
             <Search
               size={12}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
+              className="absolute left-2.5 text-muted pointer-events-none"
             />
-            <input
-              type="text"
+            <Input
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              placeholder="Filter chats..."
-              className="w-full text-[12px] bg-app border border-subtle rounded-lg pl-7 pr-6 py-1 text-primary placeholder:text-muted focus:outline-none focus:border-accent transition-colors"
+              placeholder="Search conversations…"
+              className="text-[12px] h-7 pl-7 pr-7 bg-card border-subtle"
             />
             {searchFilter && (
               <button
                 type="button"
                 onClick={() => setSearchFilter('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-primary p-0.5"
-                aria-label="Clear filter"
+                className="absolute right-2 text-muted hover:text-primary p-0.5 cursor-pointer"
+                title="Clear search"
               >
                 <X size={12} />
               </button>
@@ -222,11 +173,10 @@ export function ChatSidebar({
           </div>
         </div>
 
-        {/* Conversations List */}
+        {/* Conversation Sessions List */}
         <div className="flex-1 overflow-y-auto no-scrollbar p-2 space-y-1">
           {filteredChats.length === 0 ? (
-            <div className="px-3 py-8 text-center text-muted text-[12px] space-y-2">
-              <MessageSquare size={20} className="mx-auto text-muted/60" />
+            <div className="p-4 text-center text-muted text-[12px] space-y-2">
               <p>
                 {searchFilter
                   ? `No chats matching "${searchFilter}"`
@@ -245,86 +195,27 @@ export function ChatSidebar({
               )}
             </div>
           ) : (
-            filteredChats.map((chat) => {
-              const active = chat.id === selectedChatId;
-              const isRenaming = renamingId === chat.id;
-
-              return (
-                <div
-                  key={chat.id}
-                  className={`group rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
-                    active
-                      ? 'bg-accent-tint text-primary font-medium'
-                      : 'text-secondary hover:text-primary hover:bg-hover'
-                  }`}
-                >
-                  {isRenaming ? (
-                    <div className="flex items-center gap-1.5">
-                      <Input
-                        value={renameText}
-                        onChange={(e) => setRenameText(e.target.value)}
-                        className="text-[12px] h-7 px-1.5"
-                        autoFocus
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            onRenameChat(chat.id, renameText);
-                            setRenamingId(null);
-                          } else if (e.key === 'Escape') {
-                            setRenamingId(null);
-                          }
-                        }}
-                      />
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        className="h-7 text-[11px] px-2"
-                        onClick={() => {
-                          onRenameChat(chat.id, renameText);
-                          setRenamingId(null);
-                        }}
-                      >
-                        Save
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onSelectChat(chat.id)}
-                        className="flex-1 flex items-center gap-2 text-left min-w-0 cursor-pointer"
-                      >
-                        <MessageSquare
-                          size={13}
-                          className={`shrink-0 ${
-                            active ? 'text-accent' : 'text-muted'
-                          }`}
-                        />
-                        <span className="truncate">{chat.title}</span>
-                      </button>
-
-                      <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-center gap-0.5 shrink-0 transition-opacity">
-                        <IconButton
-                          aria-label="Rename conversation"
-                          icon={<Edit2 size={12} />}
-                          size="sm"
-                          onClick={() => {
-                            setRenamingId(chat.id);
-                            setRenameText(chat.title);
-                          }}
-                        />
-                        <IconButton
-                          aria-label="Delete conversation"
-                          icon={<Trash2 size={12} />}
-                          variant="danger"
-                          size="sm"
-                          onClick={() => onRequestDeleteChat(chat)}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })
+            filteredChats.map((chat) => (
+              <ChatSidebarConversationItem
+                key={chat.id}
+                chat={chat}
+                isActive={chat.id === selectedChatId}
+                isRenaming={renamingId === chat.id}
+                renameText={renameText}
+                onRenameTextChange={setRenameText}
+                onStartRename={() => {
+                  setRenamingId(chat.id);
+                  setRenameText(chat.title);
+                }}
+                onSaveRename={() => {
+                  onRenameChat(chat.id, renameText);
+                  setRenamingId(null);
+                }}
+                onCancelRename={() => setRenamingId(null)}
+                onSelect={() => onSelectChat(chat.id)}
+                onRequestDelete={() => onRequestDeleteChat(chat)}
+              />
+            ))
           )}
         </div>
       </div>

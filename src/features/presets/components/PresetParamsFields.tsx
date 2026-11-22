@@ -1,15 +1,10 @@
 import { ModelPresetParams } from '../../../api/types/modelPresets.types';
 import { FormField, Input, Select } from '../../../shared/ui';
+import { parseOptionalNumber } from '../utils/presetHelpers';
 
 interface PresetParamsFieldsProps {
   readonly value: ModelPresetParams;
   readonly onChange: (next: ModelPresetParams) => void;
-}
-
-function parseOptionalNumber(raw: string): number | undefined {
-  if (raw.trim() === '') return undefined;
-  const num = Number(raw);
-  return Number.isNaN(num) ? undefined : num;
 }
 
 interface BoundedSliderFieldProps {

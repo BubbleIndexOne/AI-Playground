@@ -9,6 +9,7 @@ import { ApiError } from '../../../api/http/errors';
 import { ToolReportReason } from '../../../api/types/marketplace.types';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import { Button, Dialog, FormField, Select, toast } from '../../../shared/ui';
+import { REPORT_REASONS } from '../constants/marketplace.constants';
 import { useMarketplaceMutations } from '../hooks/useMarketplace';
 
 interface ToolReportDialogProps {
@@ -17,13 +18,6 @@ interface ToolReportDialogProps {
   readonly toolName: string;
   readonly onClose: () => void;
 }
-
-const REPORT_REASONS: ReadonlyArray<{ value: ToolReportReason; label: string }> = [
-  { value: 'malicious', label: 'Malicious behavior or security hazard' },
-  { value: 'broken', label: 'Broken execution or non-functional tool' },
-  { value: 'spam', label: 'Spam, misleading, or duplicate listing' },
-  { value: 'other', label: 'Other community guideline violations' },
-];
 
 /**
  * Modal dialog for filing moderation reports.

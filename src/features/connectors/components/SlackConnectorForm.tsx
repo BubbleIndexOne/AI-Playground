@@ -1,9 +1,7 @@
-import { FormEvent, useState } from 'react';
-import {
-  ConnectorTestResponse,
-  SlackCredentialsSchema,
-} from '../../../api/types/connectors.types';
-import { ConnectorType } from '../../../domain/enums';
+/**
+ * @fileoverview Form component for configuring and testing Slack workspace bot integration.
+ */
+
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import {
   Button,
@@ -11,9 +9,8 @@ import {
   FormField,
   Input,
   Switch,
-  toast,
 } from '../../../shared/ui';
-import { useConnectorMutations } from '../hooks/useConnectors';
+import { useSlackConnectorPresenter } from '../hooks/useSlackConnectorPresenter';
 
 interface SlackConnectorFormProps {
   readonly isConfigured: boolean;
@@ -24,183 +21,151 @@ export function SlackConnectorForm({
   isConfigured,
   onSaved,
 }: SlackConnectorFormProps) {
-  const { saveMutation, testMutation } = useConnectorMutations();
-
-  const [botToken, setBotToken] = useState('');
-  const [signingSecret, setSigningSecret] = useState('');
-  const [defaultChannel, setDefaultChannel] = useState('');
-  const [teamId, setTeamId] = useState('');
-  const [verifyBeforeSave, setVerifyBeforeSave] = useState(true);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [testResult, setTestResult] = useState<ConnectorTestResponse | null>(null);
-
-  const clearForm = () => {
-    setBotToken('');
-    setSigningSecret('');
-    setDefaultChannel('');
-    setTeamId('');
-  };
-
-  const handleSave = async (e: FormEvent) => {
-    e.preventDefault();
-    setValidationError(null);
-
-    const parsed = SlackCredentialsSchema.safeParse({
-      botToken: botToken.trim(),
-      bot_token: botToken.trim(),
-      signingSecret: signingSecret.trim() || undefined,
-      signing_secret: signingSecret.trim() || undefined,
-      default_channel: defaultChannel.trim() || undefined,
-      team_id: teamId.trim() || undefined,
-    });
-
-    if (!parsed.success) {
-      setValidationError(parsed.error.issues.map((i) => i.message).join(' · '));
-      return;
-    }
-
-    await saveMutation.mutateAsync({
-      type: ConnectorType.Slack,
-      credentials: parsed.data,
-      verify: verifyBeforeSave,
-    });
-    clearForm();
-    toast.success('Slack configured', 'Credentials were saved and cleared from the form.');
-    onSaved?.();
-  };
-
-  const handleTestForm = async () => {
-    setValidationError(null);
-    setTestResult(null);
-    const parsed = SlackCredentialsSchema.safeParse({
-      botToken: botToken.trim(),
-      bot_token: botToken.trim(),
-      signingSecret: signingSecret.trim() || undefined,
-      signing_secret: signingSecret.trim() || undefined,
-      default_channel: defaultChannel.trim() || undefined,
-      team_id: teamId.trim() || undefined,
-    });
-    if (!parsed.success) {
-      setValidationError(parsed.error.issues.map((i) => i.message).join(' · '));
-      return;
-    }
-    const res = await testMutation.mutateAsync({
-      type: ConnectorType.Slack,
-      credentials: parsed.data,
-    });
-    setTestResult(res);
-  };
-
-  const handleTestStored = async () => {
-    setValidationError(null);
-    setTestResult(null);
-    const res = await testMutation.mutateAsync({
-      type: ConnectorType.Slack,
-    });
-    setTestResult(res);
-  };
+  const {
+    botToken,
+    setBotToken,
+    signingSecret,
+    setSigningSecret,
+    defaultChannel,
+    setDefaultChannel,
+    teamId,
+    setTeamId,
+    verifyBeforeSave,
+    setVerifyBeforeSave,
+    validationError,
+    testResult,
+    handleSave,
+    handleTestForm,
+    handleTestStored,
+    isSaving,
+    isTesting,
+    saveError,
+    testError,
+  } = useSlackConnectorPresenter({ onSaved });
 
   return (
     <form onSubmit={handleSave} className="space-y-4">
-      {validationError && <ErrorBanner error={new Error(validationError)} />}
-      {saveMutation.error && <ErrorBanner error={saveMutation.error} title="Save failed" />}
-      {testMutation.error && <ErrorBanner error={testMutation.error} title="Test failed" />}
-
-      {testResult && (
-        <div className="space-y-1.5">
-          <span className="text-[12px] font-medium text-secondary">
-            Connection test result
-          </span>
-          <CodeBlock code={JSON.stringify(testResult, null, 2)} maxHeight="160px" />
-        </div>
+      {validationError && (
+        <ErrorBanner error={new Error(validationError)} />
       )}
+      {saveError && <ErrorBanner error={saveError} />}
+      {testError && <ErrorBanner error={testError} />}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <FormField label="Bot token" htmlFor="slack-bot-token" required>
-          <Input
-            id="slack-bot-token"
-            type="password"
-            required
-            autoComplete="off"
-            value={botToken}
-            onChange={(e) => setBotToken(e.target.value)}
-            placeholder="xoxb-…"
-            mono
-          />
-        </FormField>
+      <FormField
+        label="Bot user OAuth token"
+        required
+        hint="Starts with xoxb- and requires chat:write permissions."
+      >
+        <Input
+          type="password"
+          required
+          autoComplete="off"
+          value={botToken}
+          onChange={(e) => setBotToken(e.target.value)}
+          placeholder="xoxb-••••••••"
+          mono
+        />
+      </FormField>
 
-        <FormField label="Signing secret" htmlFor="slack-signing-secret">
-          <Input
-            id="slack-signing-secret"
-            type="password"
-            autoComplete="off"
-            value={signingSecret}
-            onChange={(e) => setSigningSecret(e.target.value)}
-            placeholder="Optional signing secret"
-            mono
-          />
-        </FormField>
+      <FormField
+        label="Signing secret"
+        hint="Optional: required only for verifying incoming Slack webhooks."
+      >
+        <Input
+          type="password"
+          autoComplete="off"
+          value={signingSecret}
+          onChange={(e) => setSigningSecret(e.target.value)}
+          placeholder="••••••••"
+          mono
+        />
+      </FormField>
 
-        <FormField label="Default channel" htmlFor="slack-channel">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <FormField
+          label="Default channel"
+          hint="e.g. #general or C12345678"
+        >
           <Input
-            id="slack-channel"
             type="text"
             value={defaultChannel}
             onChange={(e) => setDefaultChannel(e.target.value)}
-            placeholder="#general or C01234567"
+            placeholder="#announcements"
+            mono
           />
         </FormField>
-
-        <FormField label="Team ID" htmlFor="slack-team">
+        <FormField label="Team ID" hint="e.g. T12345678">
           <Input
-            id="slack-team"
             type="text"
             value={teamId}
             onChange={(e) => setTeamId(e.target.value)}
-            placeholder="T01234567"
+            placeholder="T12345678"
             mono
           />
         </FormField>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-subtle">
+      <div className="pt-1">
         <Switch
           checked={verifyBeforeSave}
           onChange={setVerifyBeforeSave}
-          label="Verify before saving"
+          label="Test authentication with auth.test before saving"
         />
+      </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-subtle">
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={isTesting}
+            onClick={handleTestForm}
+          >
+            Test inputs
+          </Button>
           {isConfigured && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
+              loading={isTesting}
               onClick={handleTestStored}
-              loading={testMutation.isPending}
             >
               Test stored
             </Button>
           )}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleTestForm}
-            loading={testMutation.isPending}
-          >
-            Test connection
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            loading={saveMutation.isPending}
-          >
-            Save credentials
-          </Button>
         </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          loading={isSaving}
+          disabled={!botToken.trim()}
+        >
+          {isConfigured ? 'Update Slack' : 'Save Slack'}
+        </Button>
       </div>
+
+      {testResult && (
+        <div className="space-y-1.5 pt-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-secondary">
+              Test result ({testResult.status}
+              {typeof testResult.latency_ms === 'number'
+                ? ` · ${testResult.latency_ms} ms`
+                : ''}
+              )
+            </span>
+          </div>
+          <CodeBlock
+            code={JSON.stringify(testResult, null, 2)}
+            showLineNumbers={false}
+            maxHeight="max-h-48"
+          />
+        </div>
+      )}
     </form>
   );
 }

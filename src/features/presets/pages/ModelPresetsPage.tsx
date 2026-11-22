@@ -24,18 +24,7 @@ import {
   useModelPresetMutations,
   useModelPresetsQuery,
 } from '../hooks/useModelPresets';
-
-function formatParamsToItems(params: ModelPresetParams | undefined) {
-  if (!params) return [];
-  return Object.entries(params)
-    .filter(([, v]) => v !== undefined && v !== null && v !== '')
-    .map(([key, val]) => ({
-      key,
-      value:
-        typeof val === 'object' ? JSON.stringify(val) : String(val),
-      mono: true,
-    }));
-}
+import { formatParamsToItems } from '../utils/presetHelpers';
 
 export function ModelPresetsPage() {
   const [providerFilter, setProviderFilter] = useState('');
