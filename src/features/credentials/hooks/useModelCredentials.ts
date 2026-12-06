@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ModelCredentialItem } from '../../../api/types/credentials';
-import { isModelProvider, ModelProvider } from '../../../domain/providers';
 import {
   credentialsService,
   SaveModelCredentialInput,
@@ -32,7 +31,7 @@ export function useDeleteModelCredential() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (provider: ModelProvider) =>
+    mutationFn: (provider: string) =>
       credentialsService.remove(provider),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: MODEL_CREDENTIALS_QUERY_KEY });
@@ -44,7 +43,7 @@ export function useTestModelCredential() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (provider: ModelProvider) => credentialsService.test(provider),
+    mutationFn: (provider: string) => credentialsService.test(provider),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: MODEL_CREDENTIALS_QUERY_KEY });
     },
@@ -66,7 +65,7 @@ export function useProviderCredential(
     return { status: 'loading', credential: null };
   }
 
-  if (!provider || !isModelProvider(provider)) {
+  if (!provider || !provider.trim()) {
     return { status: 'none', credential: null };
   }
 

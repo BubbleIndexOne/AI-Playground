@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ConnectorType } from '../domain/enums';
 import { apiRequest } from './http/client';
 import { ApiError } from './http/errors';
 import {
@@ -29,7 +28,7 @@ export const connectorsApi = {
     });
   },
 
-  async getByType(type: ConnectorType): Promise<ConnectorMetadata> {
+  async getByType(type: string): Promise<ConnectorMetadata> {
     try {
       return await apiRequest({
         method: 'GET',
@@ -48,7 +47,7 @@ export const connectorsApi = {
   },
 
   async save(
-    type: ConnectorType,
+    type: string,
     credentials: ConnectorCredentials,
     verify = false
   ): Promise<ConnectorMetadata> {
@@ -85,7 +84,7 @@ export const connectorsApi = {
   },
 
   test(
-    type: ConnectorType,
+    type: string,
     credentials?: ConnectorCredentials
   ): Promise<ConnectorTestResponse> {
     return apiRequest({
@@ -97,7 +96,7 @@ export const connectorsApi = {
     });
   },
 
-  async delete(type: ConnectorType): Promise<unknown> {
+  async delete(type: string): Promise<unknown> {
     try {
       return await apiRequest({
         method: 'DELETE',

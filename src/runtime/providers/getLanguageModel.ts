@@ -1,5 +1,10 @@
 import { LanguageModel } from 'ai';
-import { isModelProvider, ModelProvider } from '../../domain/providers';
+import {
+  AI_PROVIDERS,
+  getProviderConfig,
+  isModelProvider,
+  ModelProvider,
+} from '../../domain/providers';
 import {
   createAnthropicModel,
   ProviderModelConfigOptions,
@@ -38,10 +43,11 @@ export function selectExecutionMode(
   const rawProvider = (input.provider ?? '').trim();
   if (!isModelProvider(rawProvider)) {
     const display = rawProvider || 'unknown';
+    const supported = AI_PROVIDERS.map((p) => p.id).join(', ');
     return {
       status: 'unsupported_provider',
       provider: display,
-      message: `Unsupported model provider "${display}". Supported providers are anthropic, openai, and google.`,
+      message: `Unsupported model provider "${display}". Supported providers are ${supported}.`,
     };
   }
 
@@ -94,12 +100,16 @@ export interface GetLanguageModelOptions extends ProviderModelConfigOptions {
 export function getLanguageModel(
   options: GetLanguageModelOptions
 ): LanguageModel {
-  switch (options.provider) {
+  const cfg = getProviderConfig(options.provider);
+  const sdkKind = cfg?.sdkKind ?? 'openai-compatible';
+
+  switch (sdkKind) {
     case 'anthropic':
       return createAnthropicModel(options);
-    case 'openai':
-      return createOpenAIModel(options);
     case 'google':
       return createGoogleModel(options);
+    case 'openai-compatible':
+    default:
+      return createOpenAIModel({ ...options, provider: options.provider });
   }
 }

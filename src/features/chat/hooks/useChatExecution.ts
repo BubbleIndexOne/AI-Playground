@@ -6,7 +6,10 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ModelPreset } from '../../../api/types/modelPresets.types';
-import { ModelProvider } from '../../../domain/providers';
+import {
+  getDefaultModelForProvider,
+  ModelProvider,
+} from '../../../domain/providers';
 import { ProxyRuntimeError } from '../../../runtime/providers/authFetch';
 import { CredentialExecutionMode } from '../../../runtime/providers/getLanguageModel';
 import { markProviderNeedsAttention } from '../../../runtime/providers/sessionKeyStore';
@@ -62,12 +65,7 @@ export function useChatExecution({
     abortControllerRef.current = new AbortController();
 
     const modelId =
-      activePreset?.model_id ??
-      (provider === 'anthropic'
-        ? 'claude-3-5-sonnet-latest'
-        : provider === 'google'
-          ? 'gemini-3.5-flash'
-          : 'gpt-4o-mini');
+      activePreset?.model_id ?? getDefaultModelForProvider(provider);
 
     let chatSession = activeChat;
     if (!chatSession) {

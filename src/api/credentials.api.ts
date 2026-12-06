@@ -1,4 +1,3 @@
-import { ModelProvider } from '../domain/providers';
 import { apiRequest } from './http/client';
 import {
   DeleteModelCredentialResponse,
@@ -23,7 +22,7 @@ export async function listModelCredentials(): Promise<ModelCredentialItem[]> {
 }
 
 export async function saveModelCredential(
-  provider: ModelProvider,
+  provider: string,
   apiKey: string,
   verify = true
 ): Promise<SaveModelCredentialResponse> {
@@ -38,7 +37,7 @@ export async function saveModelCredential(
 }
 
 export async function deleteModelCredential(
-  provider: ModelProvider
+  provider: string
 ): Promise<DeleteModelCredentialResponse> {
   return apiRequest<DeleteModelCredentialResponse>({
     method: 'DELETE',
@@ -49,7 +48,7 @@ export async function deleteModelCredential(
 }
 
 export async function testModelCredential(
-  provider: ModelProvider
+  provider: string
 ): Promise<TestModelCredentialResponse> {
   return apiRequest<TestModelCredentialResponse>({
     method: 'POST',

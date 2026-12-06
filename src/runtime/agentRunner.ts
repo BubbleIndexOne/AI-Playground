@@ -1,7 +1,7 @@
 import { toolsApi } from '../api/tools.api';
 import { ModelPresetParams } from '../api/types/modelPresets.types';
 import { ToolType } from '../domain/enums';
-import { AIProvider, ModelProvider } from '../domain/providers';
+import { ModelProvider } from '../domain/providers';
 import { AgentRecord } from '../storage/interfaces/AgentRepository';
 import {
   ChatMessageRecord,
@@ -10,22 +10,13 @@ import {
 import { mcpToolExecutor } from './executors/McpToolExecutor';
 import { sandboxToolExecutor } from './executors/SandboxToolExecutor';
 import { ResolvedExecutableTool } from './executors/ToolExecutor';
-import { AnthropicProvider } from './providers/AnthropicProvider';
 import { ProxyRuntimeError } from './providers/authFetch';
 import {
-  ChatProvider,
+  executeProviderStreamTurn,
   ProviderMessage,
   ProviderToolDefinition,
 } from './providers/ChatProvider';
 import { CredentialExecutionMode } from './providers/getLanguageModel';
-import { GoogleGeminiProvider } from './providers/GoogleGeminiProvider';
-import { OpenAIProvider } from './providers/OpenAIProvider';
-
-const providers: Record<ModelProvider, ChatProvider> = {
-  [AIProvider.Anthropic]: new AnthropicProvider(),
-  [AIProvider.OpenAI]: new OpenAIProvider(),
-  [AIProvider.Google]: new GoogleGeminiProvider(),
-};
 
 export async function resolveAgentTools(
   agent: AgentRecord
@@ -104,8 +95,6 @@ export async function runAgentLoop(
     abortSignal,
   } = input;
 
-  const adapter = providers[provider];
-
   const toolMap = new Map<string, ResolvedExecutableTool>();
   const toolDefinitions: ProviderToolDefinition[] = [];
 
@@ -146,7 +135,7 @@ export async function runAgentLoop(
     let stepText = '';
     let turnResult;
     try {
-      turnResult = await adapter.streamTurn({
+      turnResult = await executeProviderStreamTurn(provider, {
         mode,
         modelId,
         systemPrompt: agent.systemPrompt,

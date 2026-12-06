@@ -4,15 +4,17 @@
  */
 
 import { useMemo } from 'react';
+import { ModelCredentialItem } from '../../../api/types/credentials';
 import { ModelPreset } from '../../../api/types/modelPresets.types';
 import {
+  AI_PROVIDERS,
+  getDefaultModelForProvider,
   getProviderDisplayName,
   isModelProvider,
   ModelProvider,
 } from '../../../domain/providers';
 import { hasSessionKey } from '../../../runtime/providers/sessionKeyStore';
 import { AgentRecord } from '../../../storage/interfaces/AgentRepository';
-import { ModelCredentialItem } from '../../../api/types/credentials';
 
 interface UseChatPresetResolutionOptions {
   readonly selectedAgent: AgentRecord | null;
@@ -35,25 +37,18 @@ export function useChatPresetResolution({
     );
 
     const fallbackExistingPreset =
-      presets?.find((p) => configuredProviders.includes(p.provider as ModelProvider)) ??
-      presets?.[0];
+      presets?.find((p) =>
+        configuredProviders.includes(p.provider as ModelProvider)
+      ) ?? presets?.[0];
+
+    const activeSessionProvider = AI_PROVIDERS.find((p) =>
+      hasSessionKey(p.id)
+    )?.id;
 
     const defaultProvider: ModelProvider =
-      configuredProviders[0] ??
-      (hasSessionKey('google')
-        ? 'google'
-        : hasSessionKey('openai')
-          ? 'openai'
-          : hasSessionKey('anthropic')
-            ? 'anthropic'
-            : 'google');
+      configuredProviders[0] ?? activeSessionProvider ?? 'google';
 
-    const defaultModelId =
-      defaultProvider === 'google'
-        ? 'gemini-3.5-flash'
-        : defaultProvider === 'anthropic'
-          ? 'claude-3-5-sonnet-latest'
-          : 'gpt-4o-mini';
+    const defaultModelId = getDefaultModelForProvider(defaultProvider);
 
     const defaultSyntheticPreset: ModelPreset = {
       id: 'default-preset',
@@ -77,7 +72,7 @@ export function useChatPresetResolution({
       (credentials ?? []).some((c) => c.provider === presetProvider);
 
     const hasActiveSessionKey =
-      Boolean(presetProvider) && hasSessionKey(presetProvider as ModelProvider);
+      Boolean(presetProvider) && hasSessionKey(presetProvider);
 
     return {
       activePreset,

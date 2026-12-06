@@ -11,10 +11,9 @@ import {
   SaveModelCredentialResponse,
   TestModelCredentialResponse,
 } from '../../../api/types/credentials';
-import { ModelProvider } from '../../../domain/providers';
 
 export interface SaveModelCredentialInput {
-  readonly provider: ModelProvider;
+  readonly provider: string;
   readonly apiKey: string;
   readonly verify?: boolean;
 }
@@ -33,7 +32,7 @@ export const credentialsService = {
   },
 
   async remove(
-    provider: ModelProvider
+    provider: string
   ): Promise<DeleteModelCredentialResponse> {
     try {
       return await deleteModelCredential(provider);
@@ -48,7 +47,7 @@ export const credentialsService = {
     }
   },
 
-  test(provider: ModelProvider): Promise<TestModelCredentialResponse> {
+  test(provider: string): Promise<TestModelCredentialResponse> {
     return testModelCredential(provider);
   },
 };

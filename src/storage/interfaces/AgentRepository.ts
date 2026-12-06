@@ -1,4 +1,3 @@
-import { ConnectorType } from '../../domain/enums';
 import { BlobbieConfig } from '../../shared/blobbies';
 
 export interface AttachedAgentTool {
@@ -13,7 +12,7 @@ export interface AgentRecord {
   readonly systemPrompt: string;
   readonly modelPresetId: string;
   readonly attachedTools: readonly AttachedAgentTool[];
-  readonly attachedConnectors: readonly ConnectorType[];
+  readonly attachedConnectors: readonly string[];
   readonly avatar?: BlobbieConfig;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -26,7 +25,7 @@ export interface SaveAgentInput {
   readonly systemPrompt: string;
   readonly modelPresetId: string;
   readonly attachedTools: readonly AttachedAgentTool[];
-  readonly attachedConnectors: readonly ConnectorType[];
+  readonly attachedConnectors: readonly string[];
   readonly avatar?: BlobbieConfig;
 }
 

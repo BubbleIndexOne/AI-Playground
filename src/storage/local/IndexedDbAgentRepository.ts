@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ConnectorType } from '../../domain/enums';
 import { BlobbieConfig, fromSeed } from '../../shared/blobbies';
 import {
   AgentRecord,
@@ -39,7 +38,7 @@ const AgentImportSchema = z.object({
       })
     )
     .default([]),
-  attachedConnectors: z.array(z.nativeEnum(ConnectorType)).default([]),
+  attachedConnectors: z.array(z.string().trim().min(1)).default([]),
   avatar: BlobbieConfigSchema.optional(),
 });
 

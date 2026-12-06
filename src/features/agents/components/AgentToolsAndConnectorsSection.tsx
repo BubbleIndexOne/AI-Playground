@@ -5,10 +5,9 @@
 
 import { Search } from 'lucide-react';
 import { Tool } from '../../../api/types/tools.types';
-import { ConnectorType } from '../../../domain/enums';
 import { Checkbox, Input, ToolStatusBadge } from '../../../shared/ui';
 import { AttachedAgentTool } from '../../../storage/interfaces/AgentRepository';
-import { AVAILABLE_CONNECTOR_TYPES } from '../constants/agentForm.constants';
+import { AVAILABLE_CONNECTORS } from '../constants/agentForm.constants';
 
 interface AgentToolsAndConnectorsSectionProps {
   readonly attachedTools: readonly AttachedAgentTool[];
@@ -17,8 +16,8 @@ interface AgentToolsAndConnectorsSectionProps {
   readonly filteredTools: readonly Tool[];
   readonly onToggleTool: (toolId: string) => void;
   readonly onUpdatePinnedVersion: (toolId: string, val: string) => void;
-  readonly attachedConnectors: readonly ConnectorType[];
-  readonly onToggleConnector: (type: ConnectorType) => void;
+  readonly attachedConnectors: readonly string[];
+  readonly onToggleConnector: (type: string) => void;
 }
 
 export function AgentToolsAndConnectorsSection({
@@ -105,12 +104,12 @@ export function AgentToolsAndConnectorsSection({
           Integrations & Connectors
         </h3>
         <div className="flex flex-wrap items-center gap-6">
-          {AVAILABLE_CONNECTOR_TYPES.map((connType) => (
+          {AVAILABLE_CONNECTORS.map((connector) => (
             <Checkbox
-              key={connType}
-              checked={attachedConnectors.includes(connType)}
-              onChange={() => onToggleConnector(connType)}
-              label={<span className="capitalize">{connType}</span>}
+              key={connector.type}
+              checked={attachedConnectors.includes(connector.type)}
+              onChange={() => onToggleConnector(connector.type)}
+              label={connector.label}
             />
           ))}
         </div>

@@ -1,5 +1,9 @@
 import { HelpCircle } from 'lucide-react';
-import { AI_PROVIDERS } from '../../../domain/providers';
+import {
+  AI_PROVIDERS,
+  getProviderConfig,
+  getProviderDisplayName,
+} from '../../../domain/providers';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import { Card, PageHeader, TableSkeleton, Tooltip } from '../../../shared/ui';
 import { ProviderCredentialRow } from '../components/ProviderCredentialRow';
@@ -15,6 +19,18 @@ export function CredentialsPage() {
   const credentialByProvider = new Map(
     (credentials ?? []).map((item) => [item.provider, item])
   );
+
+  const extraProviders = (credentials ?? [])
+    .filter((item) => !getProviderConfig(item.provider))
+    .map((item) => ({
+      id: item.provider,
+      name: getProviderDisplayName(item.provider),
+    }));
+
+  const providersToRender = [
+    ...AI_PROVIDERS.map((p) => ({ id: p.id, name: p.name })),
+    ...extraProviders,
+  ];
 
   return (
     <div className="space-y-6">
@@ -44,7 +60,7 @@ export function CredentialsPage() {
         <TableSkeleton rows={3} />
       ) : error && !credentials ? null : (
         <Card padding="none" className="divide-y divide-subtle overflow-hidden">
-          {AI_PROVIDERS.map((providerMeta) => (
+          {providersToRender.map((providerMeta) => (
             <ProviderCredentialRow
               key={providerMeta.id}
               provider={providerMeta.id}

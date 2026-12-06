@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ConnectorType } from '../../domain/enums';
 import { BlobbieConfig } from '../../shared/blobbies';
 
 export const BlobbieConfigSchema = z.object({
@@ -48,7 +47,7 @@ export const AgentResponseSchema = z.object({
   model_params: z.record(z.string(), z.unknown()).default({}),
   avatar: BlobbieConfigSchema,
   attached_tools: z.array(AttachedToolDetailSchema).default([]),
-  attached_connectors: z.array(z.nativeEnum(ConnectorType)).default([]),
+  attached_connectors: z.array(z.string().trim().min(1)).default([]),
   is_archived: z.boolean().default(false),
   created_at: z.string(),
   updated_at: z.string(),
@@ -72,7 +71,7 @@ export interface CreateAgentInput {
   readonly model_params?: Record<string, unknown>;
   readonly avatar?: BlobbieConfig;
   readonly attached_tools?: readonly AttachedToolInput[];
-  readonly attached_connectors?: readonly ConnectorType[];
+  readonly attached_connectors?: readonly string[];
 }
 
 export interface UpdateAgentInput {
@@ -85,7 +84,7 @@ export interface UpdateAgentInput {
   readonly model_params?: Record<string, unknown>;
   readonly avatar?: BlobbieConfig;
   readonly attached_tools?: readonly AttachedToolInput[];
-  readonly attached_connectors?: readonly ConnectorType[];
+  readonly attached_connectors?: readonly string[];
   readonly is_archived?: boolean;
 }
 

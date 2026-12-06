@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConnectorCredentials } from '../../../api/types/connectors.types';
-import { ConnectorType } from '../../../domain/enums';
 import { connectorsService } from '../services/connectors.service';
 
 export function useConnectorsQuery() {
@@ -19,7 +18,7 @@ export function useConnectorMutations() {
       credentials,
       verify,
     }: {
-      type: ConnectorType;
+      type: string;
       credentials: ConnectorCredentials;
       verify: boolean;
     }) => connectorsService.save(type, credentials, verify),
@@ -33,13 +32,13 @@ export function useConnectorMutations() {
       type,
       credentials,
     }: {
-      type: ConnectorType;
+      type: string;
       credentials?: ConnectorCredentials;
     }) => connectorsService.test(type, credentials),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (type: ConnectorType) => connectorsService.delete(type),
+    mutationFn: (type: string) => connectorsService.delete(type),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['connectors'] });
     },

@@ -4,7 +4,6 @@
  */
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { ConnectorType } from '../../../domain/enums';
 import { isModelProvider } from '../../../domain/providers';
 import {
   BlobbieConfig,
@@ -48,7 +47,7 @@ export function useAgentFormPresenter({
   const [systemPrompt, setSystemPrompt] = useState('');
   const [modelPresetId, setModelPresetId] = useState('');
   const [attachedTools, setAttachedTools] = useState<AttachedAgentTool[]>([]);
-  const [attachedConnectors, setAttachedConnectors] = useState<ConnectorType[]>(
+  const [attachedConnectors, setAttachedConnectors] = useState<string[]>(
     []
   );
   const [toolSearch, setToolSearch] = useState('');
@@ -165,7 +164,7 @@ export function useAgentFormPresenter({
     );
   };
 
-  const toggleConnector = (type: ConnectorType) => {
+  const toggleConnector = (type: string) => {
     setAttachedConnectors((prev) =>
       prev.includes(type) ? prev.filter((c) => c !== type) : [...prev, type]
     );

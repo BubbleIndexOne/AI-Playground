@@ -4,19 +4,18 @@ import {
   ConnectorMetadata,
   ConnectorTestResponse,
 } from '../../../api/types/connectors.types';
-import { ConnectorType } from '../../../domain/enums';
 
 export const connectorsService = {
   list(): Promise<ConnectorMetadata[]> {
     return connectorsApi.list();
   },
 
-  getByType(type: ConnectorType): Promise<ConnectorMetadata> {
+  getByType(type: string): Promise<ConnectorMetadata> {
     return connectorsApi.getByType(type);
   },
 
   save(
-    type: ConnectorType,
+    type: string,
     credentials: ConnectorCredentials,
     verify: boolean
   ): Promise<ConnectorMetadata> {
@@ -24,13 +23,13 @@ export const connectorsService = {
   },
 
   test(
-    type: ConnectorType,
+    type: string,
     credentials?: ConnectorCredentials
   ): Promise<ConnectorTestResponse> {
     return connectorsApi.test(type, credentials);
   },
 
-  delete(type: ConnectorType): Promise<unknown> {
+  delete(type: string): Promise<unknown> {
     return connectorsApi.delete(type);
   },
 };

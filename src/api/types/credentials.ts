@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { MODEL_PROVIDERS } from '../../domain/providers';
 
-export const ModelProviderSchema = z.enum(MODEL_PROVIDERS);
+export const ModelProviderSchema = z.string().trim().min(1);
 
 export const ModelCredentialItemSchema = z.object({
   id: z.string().uuid(),

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  ConnectorType,
   SandboxTestStatus,
   ToolStatus,
   ToolType,
@@ -92,7 +91,7 @@ const RawToolSchema = z
     description: z.string().nullish(),
     type: z.nativeEnum(ToolType),
     status: z.nativeEnum(ToolStatus),
-    connector_type: z.nativeEnum(ConnectorType).nullish(),
+    connector_type: z.string().trim().min(1).nullish(),
     is_public: z
       .boolean()
       .nullish()
@@ -166,7 +165,7 @@ export const CreateToolSchema = z.object({
   name: z.string().min(1, 'Tool name is required'),
   description: z.string().optional(),
   type: z.nativeEnum(ToolType),
-  connector_type: z.nativeEnum(ConnectorType).nullable().optional(),
+  connector_type: z.string().trim().min(1).nullable().optional(),
   is_public: z.boolean().default(false),
   allow_client_execution: z.boolean().default(true),
 });
@@ -176,7 +175,7 @@ export type CreateToolInput = z.infer<typeof CreateToolSchema>;
 export const UpdateToolSchema = z.object({
   name: z.string().min(1, 'Tool name is required').optional(),
   description: z.string().nullable().optional(),
-  connector_type: z.nativeEnum(ConnectorType).nullable().optional(),
+  connector_type: z.string().trim().min(1).nullable().optional(),
   is_public: z.boolean().optional(),
   allow_client_execution: z.boolean().optional(),
   status: z.nativeEnum(ToolStatus).optional(),

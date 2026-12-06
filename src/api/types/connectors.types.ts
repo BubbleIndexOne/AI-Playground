@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ConnectorType } from '../../domain/enums';
 
 export const PostgresCredentialsSchema = z.object({
   host: z.string().min(1, 'Host is required'),
@@ -50,12 +49,12 @@ export const SlackCredentialsSchema = z
 
 export type SlackCredentials = z.infer<typeof SlackCredentialsSchema>;
 
-export type ConnectorCredentials = PostgresCredentials | SlackCredentials;
+export type ConnectorCredentials = Record<string, unknown>;
 
 const RawConnectorMetadataSchema = z
   .object({
     id: z.string().optional(),
-    type: z.nativeEnum(ConnectorType),
+    type: z.string().trim().min(1),
     connector_type: z.string().optional(),
     preview: z.union([z.record(z.string(), z.unknown()), z.string()]).nullish(),
     is_verified: z.boolean().optional(),
@@ -78,7 +77,7 @@ export const ConnectorMetadataSchema = z.preprocess((val) => {
       rec = rec.data as Record<string, unknown>;
     }
 
-    const resolvedType = (rec.type || rec.connector_type) as ConnectorType;
+    const resolvedType = String(rec.type || rec.connector_type || '').trim();
     return {
       ...rec,
       type: resolvedType,

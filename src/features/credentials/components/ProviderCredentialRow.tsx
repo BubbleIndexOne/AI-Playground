@@ -30,7 +30,7 @@ import { useProviderCredentialPresenter } from '../hooks/useProviderCredentialPr
 import { ProviderKeyForm } from './ProviderKeyForm';
 
 interface ProviderCredentialRowProps {
-  readonly provider: ModelProvider;
+  readonly provider: string;
   readonly providerName: string;
   readonly credential: ModelCredentialItem | null;
 }
@@ -41,6 +41,7 @@ export function ProviderCredentialRow({
   credential,
 }: ProviderCredentialRowProps) {
   const {
+    keyHint,
     isAuthenticated,
     sessionKeyActive,
     sessionPreview,
@@ -202,6 +203,7 @@ export function ProviderCredentialRow({
       {showForm && (
         <ProviderKeyForm
           providerName={providerName}
+          keyHint={keyHint}
           storageChoice={storageChoice}
           onChangeStorageChoice={setStorageChoice}
           isAuthenticated={isAuthenticated}

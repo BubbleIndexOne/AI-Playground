@@ -1,251 +1,193 @@
-import { Database, MessageSquare, Play, Settings2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { ConnectorTestResponse } from '../../../api/types/connectors.types';
-import { ConnectorType } from '../../../domain/enums';
+/**
+ * @fileoverview Connectors page displaying config-driven connector cards,
+ * test results, configuration dialog, and deletion confirmation.
+ */
+
+import { CheckCircle2, Play, Plug, Settings, Trash2 } from 'lucide-react';
 import { ErrorBanner } from '../../../shared/components/ErrorBanner';
 import {
   Badge,
   Button,
   Card,
-  CardGridSkeleton,
   CodeBlock,
   ConfirmDialog,
   Dialog,
+  EmptyState,
   PageHeader,
-  Tooltip,
-  toast,
+  Skeleton,
 } from '../../../shared/ui';
-import { formatDateTime, formatRelativeTime } from '../../../shared/utils/formatters';
-import { PostgresConnectorForm } from '../components/PostgresConnectorForm';
-import { SlackConnectorForm } from '../components/SlackConnectorForm';
-import { useConnectorMutations, useConnectorsQuery } from '../hooks/useConnectors';
-
-const CONNECTOR_ITEMS: ReadonlyArray<{
-  type: ConnectorType;
-  title: string;
-  description: string;
-}> = [
-  {
-    type: ConnectorType.Postgres,
-    title: 'PostgreSQL',
-    description: 'Connect relational databases for read and write tool queries.',
-  },
-  {
-    type: ConnectorType.Slack,
-    title: 'Slack',
-    description: 'Send messages and interact with workspace channels.',
-  },
-];
+import { ConnectorConfigForm } from '../components/ConnectorConfigForm';
+import { useConnectorsPagePresenter } from '../hooks/useConnectorsPagePresenter';
 
 export function ConnectorsPage() {
-  const { data: connectors, isLoading, error } = useConnectorsQuery();
-  const { deleteMutation, testMutation } = useConnectorMutations();
+  const {
+    isAuthenticated,
+    connectorsQuery,
+    connectorCards,
+    configuringType,
+    setConfiguringType,
+    activeConfig,
+    isConfiguringExisting,
+    dialogTitle,
+    deleteTarget,
+    deleteTargetLabel,
+    setDeleteTarget,
+    handleTestStored,
+    handleConfirmDelete,
+    isDeleting,
+    deleteError,
+    testError,
+  } = useConnectorsPagePresenter();
 
-  const [configuringType, setConfiguringType] = useState<ConnectorType | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ConnectorType | null>(null);
-  const [testResults, setTestResults] = useState<
-    Partial<Record<ConnectorType, ConnectorTestResponse>>
-  >({});
-
-  const connectorByType = new Map((connectors ?? []).map((c) => [c.type, c]));
-
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    await deleteMutation.mutateAsync(deleteTarget);
-    toast.success('Connector removed', `Removed ${deleteTarget} credentials.`);
-    setDeleteTarget(null);
-  };
-
-  const [testingType, setTestingType] = useState<ConnectorType | null>(null);
-
-  const handleTestStored = async (type: ConnectorType) => {
-    setTestingType(type);
-    try {
-      const res = await testMutation.mutateAsync({ type });
-      setTestResults((prev) => ({ ...prev, [type]: res }));
-      if (res.ok) {
-        toast.success('Connection verified', res.message ?? `${type} responded.`);
-      } else {
-        toast.error('Connection test failed', res.message ?? 'Check your credentials.');
-      }
-    } finally {
-      setTestingType(null);
-    }
-  };
+  if (!isAuthenticated) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Connectors"
+          description="Connect external databases and workspaces to your agents and tools."
+        />
+        <EmptyState
+          icon={<Plug size={20} />}
+          title="Sign in required"
+          description="Log in to manage encrypted connector credentials for PostgreSQL, Slack, and custom integrations."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Connectors"
-        description="Configure external integrations for tools and agents. Secrets are never returned after saving."
+        description="Configure external system credentials stored securely in your encrypted vault. Write-only secrets are never returned after saving."
       />
 
-      {error && <ErrorBanner error={error} title="Could not load connectors" />}
+      {connectorsQuery.error && <ErrorBanner error={connectorsQuery.error} />}
+      {deleteError && <ErrorBanner error={deleteError} />}
+      {testError && <ErrorBanner error={testError} />}
 
-      {isLoading ? (
-        <CardGridSkeleton count={2} />
+      {connectorsQuery.isLoading ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Skeleton className="h-48" />
+          <Skeleton className="h-48" />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {CONNECTOR_ITEMS.map((item) => {
-            const existing = connectorByType.get(item.type);
-            const isConfigured = Boolean(existing);
-            const previewText =
-              typeof existing?.preview === 'string'
-                ? existing.preview
-                : existing?.preview && typeof existing.preview === 'object'
-                  ? JSON.stringify(existing.preview)
-                  : null;
-            const testResult = testResults[item.type];
-
-            return (
-              <Card
-                key={item.type}
-                className="flex flex-col justify-between gap-5"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg border border-subtle bg-raised flex items-center justify-center text-secondary shrink-0">
-                        {item.type === ConnectorType.Postgres ? (
-                          <Database className="w-5 h-5" />
-                        ) : (
-                          <MessageSquare className="w-5 h-5" />
-                        )}
-                      </div>
-                      <div>
-                        <h2 className="text-[15px] font-semibold text-primary">
-                          {item.title}
-                        </h2>
-                        <p className="text-[12px] text-secondary">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-
-                    <Badge variant={isConfigured ? 'success' : 'neutral'}>
-                      {isConfigured
-                        ? existing?.is_verified
-                          ? 'Configured · Verified'
-                          : 'Configured'
-                        : 'Not configured'}
-                    </Badge>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {connectorCards.map((card) => (
+            <Card key={card.type} padding="md" className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl border border-subtle bg-raised flex items-center justify-center text-secondary shrink-0">
+                    <card.Icon size={18} />
                   </div>
-
-                  {isConfigured && existing ? (
-                    <div className="rounded-lg border border-subtle bg-app p-3 space-y-2">
-                      {previewText ? (
-                        <div className="text-[12px] font-mono text-primary break-all">
-                          {previewText}
-                        </div>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-[15px] font-semibold text-primary">
+                        {card.label}
+                      </h2>
+                      {card.isConfigured ? (
+                        <Badge variant={card.isVerified ? 'success' : 'neutral'}>
+                          <CheckCircle2 size={12} className="mr-1" />
+                          {card.isVerified ? 'Verified' : 'Configured'}
+                        </Badge>
                       ) : (
-                        <div className="text-[12px] text-secondary">
-                          Credentials saved.
-                        </div>
-                      )}
-                      {existing.updated_at && (
-                        <div className="text-[11px] text-muted">
-                          Updated{' '}
-                          <Tooltip content={formatDateTime(existing.updated_at)}>
-                            <span className="underline decoration-dotted cursor-default">
-                              {formatRelativeTime(existing.updated_at)}
-                            </span>
-                          </Tooltip>
-                        </div>
+                        <Badge variant="neutral">Not configured</Badge>
                       )}
                     </div>
-                  ) : (
-                    <div className="rounded-lg border border-dashed border-subtle p-3 text-[12px] text-muted">
-                      No credentials stored for {item.title}.
-                    </div>
-                  )}
-
-                  {testResult && (
-                    <CodeBlock
-                      code={JSON.stringify(testResult, null, 2)}
-                      maxHeight="120px"
-                    />
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-subtle">
-                  <div>
-                    {isConfigured && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeleteTarget(item.type)}
-                        className="text-danger hover:text-danger"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Remove
-                      </Button>
-                    )}
+                    <p className="text-[12px] text-muted">{card.subtitle}</p>
                   </div>
+                </div>
+              </div>
 
-                  <div className="flex items-center gap-2">
-                    {isConfigured && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleTestStored(item.type)}
-                        loading={testMutation.isPending && testingType === item.type}
-                        disabled={testMutation.isPending && testingType !== item.type}
-                      >
-                        <Play className="w-3.5 h-3.5" />
-                        Test
-                      </Button>
-                    )}
+              <p className="text-[13px] text-secondary">{card.description}</p>
+
+              {card.isConfigured && card.previewSummary && (
+                <div className="rounded-lg border border-subtle bg-app px-3 py-2 text-[12px] font-mono text-secondary break-all">
+                  {card.previewSummary}
+                </div>
+              )}
+
+              {card.isConfigured && (card.verifiedRelative || card.updatedRelative) && (
+                <p className="text-[12px] text-muted">
+                  {card.verifiedRelative
+                    ? `Verified ${card.verifiedRelative}`
+                    : `Updated ${card.updatedRelative}`}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-subtle">
+                <div className="flex items-center gap-2">
+                  {card.canConfigure && (
                     <Button
-                      type="button"
-                      variant={isConfigured ? 'secondary' : 'primary'}
+                      variant={card.isConfigured ? 'secondary' : 'primary'}
                       size="sm"
-                      onClick={() => setConfiguringType(item.type)}
+                      icon={<Settings size={14} />}
+                      onClick={() => setConfiguringType(card.type)}
                     >
-                      <Settings2 className="w-3.5 h-3.5" />
-                      Configure
+                      {card.isConfigured ? 'Edit credentials' : 'Configure'}
                     </Button>
-                  </div>
+                  )}
+
+                  {card.isConfigured && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<Play size={14} />}
+                      loading={card.isTesting}
+                      onClick={() => handleTestStored(card.type)}
+                    >
+                      Test stored
+                    </Button>
+                  )}
                 </div>
-              </Card>
-            );
-          })}
+
+                {card.isConfigured && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<Trash2 size={14} />}
+                    onClick={() => setDeleteTarget(card.type)}
+                  >
+                    Disconnect
+                  </Button>
+                )}
+              </div>
+
+              {card.testResultText && (
+                <CodeBlock
+                  code={card.testResultText}
+                  showLineNumbers={false}
+                  maxHeight="max-h-36"
+                />
+              )}
+            </Card>
+          ))}
         </div>
       )}
 
       <Dialog
-        open={configuringType !== null}
-        title={
-          configuringType === ConnectorType.Postgres
-            ? 'Configure PostgreSQL'
-            : 'Configure Slack'
-        }
-        description="Stored secrets are encrypted and cleared from this form immediately after saving."
-        maxWidth="xl"
+        open={Boolean(activeConfig)}
         onClose={() => setConfiguringType(null)}
+        title={dialogTitle}
+        description="Credentials are encrypted on the server and never sent back to your browser."
+        maxWidth="lg"
       >
-        {configuringType === ConnectorType.Postgres && (
-          <PostgresConnectorForm
-            isConfigured={connectorByType.has(ConnectorType.Postgres)}
-            onSaved={() => setConfiguringType(null)}
-          />
-        )}
-        {configuringType === ConnectorType.Slack && (
-          <SlackConnectorForm
-            isConfigured={connectorByType.has(ConnectorType.Slack)}
+        {activeConfig && (
+          <ConnectorConfigForm
+            config={activeConfig}
+            isConfigured={isConfiguringExisting}
             onSaved={() => setConfiguringType(null)}
           />
         )}
       </Dialog>
 
       <ConfirmDialog
-        open={deleteTarget !== null}
-        title={`Remove ${deleteTarget ?? ''} connector?`}
-        description="This permanently deletes the stored credentials for this integration."
-        confirmLabel="Remove connector"
+        open={Boolean(deleteTarget)}
+        title={`Disconnect ${deleteTargetLabel}?`}
+        description={`This deletes your encrypted ${deleteTargetLabel} credentials from the server vault.`}
+        confirmLabel="Disconnect"
         isDestructive
-        isPending={deleteMutation.isPending}
+        isPending={isDeleting}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />

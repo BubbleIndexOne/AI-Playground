@@ -4,8 +4,8 @@ import {
   Tool,
   UpdateToolSchema,
 } from '../../../api/types/tools.types';
+import { getConnectorDefinitions } from '../../../domain/connectors';
 import {
-  ConnectorType,
   CREATOR_ALLOWED_STATUSES,
   ToolStatus,
   ToolType,
@@ -43,7 +43,7 @@ export function ToolMetadataModal({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState<ToolType>(ToolType.Client);
-  const [connectorType, setConnectorType] = useState<ConnectorType | ''>('');
+  const [connectorType, setConnectorType] = useState<string>('');
   const [isPublic, setIsPublic] = useState(false);
   const [allowClientExecution, setAllowClientExecution] = useState(true);
   const [status, setStatus] = useState<ToolStatus>(ToolStatus.Draft);
@@ -193,13 +193,14 @@ export function ToolMetadataModal({
           <FormField label="Connector">
             <Select
               value={connectorType}
-              onChange={(e) =>
-                setConnectorType(e.target.value as ConnectorType | '')
-              }
+              onChange={(e) => setConnectorType(e.target.value)}
             >
               <option value="">None</option>
-              <option value={ConnectorType.Postgres}>Postgres</option>
-              <option value={ConnectorType.Slack}>Slack</option>
+              {getConnectorDefinitions().map((connector) => (
+                <option key={connector.type} value={connector.type}>
+                  {connector.label}
+                </option>
+              ))}
             </Select>
           </FormField>
         </div>

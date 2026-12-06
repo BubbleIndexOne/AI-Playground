@@ -1,10 +1,8 @@
-import { ModelProvider } from '../../domain/providers';
-
 export type KeyStorageMode = 'session' | 'account';
 
 // In-memory only session keys. Never persisted to localStorage, IndexedDB, or query cache.
-const sessionKeys = new Map<ModelProvider, string>();
-const needsAttentionProviders = new Set<ModelProvider>();
+const sessionKeys = new Map<string, string>();
+const needsAttentionProviders = new Set<string>();
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -13,11 +11,11 @@ function notify(): void {
   }
 }
 
-export function getSessionKey(provider: ModelProvider): string | null {
+export function getSessionKey(provider: string): string | null {
   return sessionKeys.get(provider) ?? null;
 }
 
-export function getSessionKeyPreview(provider: ModelProvider): string | null {
+export function getSessionKeyPreview(provider: string): string | null {
   const key = sessionKeys.get(provider);
   if (!key) return null;
   const trimmed = key.trim();
@@ -25,12 +23,12 @@ export function getSessionKeyPreview(provider: ModelProvider): string | null {
   return `••••${last4}`;
 }
 
-export function hasSessionKey(provider: ModelProvider): boolean {
+export function hasSessionKey(provider: string): boolean {
   const val = sessionKeys.get(provider);
   return typeof val === 'string' && val.length > 0;
 }
 
-export function setSessionKey(provider: ModelProvider, apiKey: string): void {
+export function setSessionKey(provider: string, apiKey: string): void {
   const trimmed = apiKey.trim();
   if (!trimmed) {
     sessionKeys.delete(provider);
@@ -41,7 +39,7 @@ export function setSessionKey(provider: ModelProvider, apiKey: string): void {
   notify();
 }
 
-export function clearSessionKey(provider: ModelProvider): void {
+export function clearSessionKey(provider: string): void {
   if (sessionKeys.delete(provider)) {
     notify();
   }
@@ -62,27 +60,27 @@ export function clearAllSessionKeys(): void {
   }
 }
 
-export function markProviderNeedsAttention(provider: ModelProvider): void {
+export function markProviderNeedsAttention(provider: string): void {
   if (!needsAttentionProviders.has(provider)) {
     needsAttentionProviders.add(provider);
     notify();
   }
 }
 
-export function clearProviderNeedsAttention(provider: ModelProvider): void {
+export function clearProviderNeedsAttention(provider: string): void {
   if (needsAttentionProviders.delete(provider)) {
     notify();
   }
 }
 
-export function hasProviderNeedsAttention(provider: ModelProvider): boolean {
+export function hasProviderNeedsAttention(provider: string): boolean {
   return needsAttentionProviders.has(provider);
 }
 
 const PREF_KEY_PREFIX = 'model_provider_mode_';
 
 export function getPreferredMode(
-  provider: ModelProvider,
+  provider: string,
   hasAccountKey: boolean
 ): KeyStorageMode {
   try {
@@ -100,7 +98,7 @@ export function getPreferredMode(
 }
 
 export function setPreferredMode(
-  provider: ModelProvider,
+  provider: string,
   mode: KeyStorageMode
 ): void {
   try {

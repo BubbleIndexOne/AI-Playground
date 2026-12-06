@@ -1,7 +1,6 @@
 import { agentsApi } from '../../api/agents.api';
 import { AgentResponse, CreateAgentInput, UpdateAgentInput } from '../../api/types/agents.types';
 import { ApiError } from '../../api/http/errors';
-import { ConnectorType } from '../../domain/enums';
 import { fromSeed } from '../../shared/blobbies';
 import {
   AgentRecord,
@@ -24,7 +23,7 @@ function mapAgentResponseToRecord(apiAgent: AgentResponse): AgentRecord {
     systemPrompt: apiAgent.system_prompt ?? '',
     modelPresetId: apiAgent.source_preset_id ?? '',
     attachedTools,
-    attachedConnectors: (apiAgent.attached_connectors as ConnectorType[]) ?? [],
+    attachedConnectors: apiAgent.attached_connectors ?? [],
     avatar,
     createdAt: apiAgent.created_at,
     updatedAt: apiAgent.updated_at,

@@ -6,7 +6,11 @@
 
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { isModelProvider, ModelProvider } from '../../../domain/providers';
+import {
+  AI_PROVIDERS,
+  isModelProvider,
+  ModelProvider,
+} from '../../../domain/providers';
 import { selectExecutionMode } from '../../../runtime/providers/getLanguageModel';
 import {
   getPreferredMode,
@@ -185,9 +189,10 @@ export function useChatPagePresenter(onAutoScroll?: () => void) {
     }
 
     if (!presetProvider || !isModelProvider(presetProvider)) {
+      const supported = AI_PROVIDERS.map((p) => p.id).join(', ');
       setRuntimeError(
         new Error(
-          `Model provider "${activePreset?.provider || 'unknown'}" is unsupported. Supported providers: anthropic, openai, google.`
+          `Model provider "${activePreset?.provider || 'unknown'}" is unsupported. Supported providers: ${supported}.`
         )
       );
       return;

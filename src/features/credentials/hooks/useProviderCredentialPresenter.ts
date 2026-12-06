@@ -5,7 +5,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { ModelCredentialItem } from '../../../api/types/credentials';
-import { ModelProvider } from '../../../domain/providers';
+import { getProviderConfig } from '../../../domain/providers';
 import {
   clearSessionKey,
   getPreferredMode,
@@ -25,7 +25,7 @@ import {
 } from './useModelCredentials';
 
 interface UseProviderCredentialPresenterOptions {
-  readonly provider: ModelProvider;
+  readonly provider: string;
   readonly providerName: string;
   readonly credential: ModelCredentialItem | null;
 }
@@ -35,6 +35,7 @@ export function useProviderCredentialPresenter({
   providerName,
   credential,
 }: UseProviderCredentialPresenterOptions) {
+  const keyHint = getProviderConfig(provider)?.keyHint;
   const { isAuthenticated } = useAuthSession();
   const saveMutation = useSaveModelCredential();
   const deleteMutation = useDeleteModelCredential();
@@ -149,6 +150,7 @@ export function useProviderCredentialPresenter({
   const showForm = !hasConfiguredKey || isReplacing;
 
   return {
+    keyHint,
     isAuthenticated,
     sessionKeyActive,
     sessionPreview,

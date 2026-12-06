@@ -9,6 +9,7 @@ import { Button, Checkbox, Input, Tooltip } from '../../../shared/ui';
 
 interface ProviderKeyFormProps {
   readonly providerName: string;
+  readonly keyHint?: string;
   readonly storageChoice: 'session' | 'account';
   readonly onChangeStorageChoice: (choice: 'session' | 'account') => void;
   readonly isAuthenticated: boolean;
@@ -24,6 +25,7 @@ interface ProviderKeyFormProps {
 
 export function ProviderKeyForm({
   providerName,
+  keyHint,
   storageChoice,
   onChangeStorageChoice,
   isAuthenticated,
@@ -121,8 +123,8 @@ export function ProviderKeyForm({
             onChange={(e) => onChangeApiKeyInput(e.target.value)}
             placeholder={
               storageChoice === 'session'
-                ? `Enter ${providerName} API key for this session only`
-                : `Enter ${providerName} API key to save encrypted to account`
+                ? `Enter ${providerName} API key${keyHint ? ` (${keyHint})` : ''} for this session only`
+                : `Enter ${providerName} API key${keyHint ? ` (${keyHint})` : ''} to save encrypted to account`
             }
             aria-label={`${providerName} API key`}
           />
